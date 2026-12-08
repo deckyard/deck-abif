@@ -10,6 +10,8 @@ HID runs (`.hid`). Every element type, raw and analysed traces per dye, dyes,
 base calls with qualities and peak locations, and the sample and run
 metadata. The directory is checked against the file before anything is read.
 
+This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
+
 ABIF is a publicly documented file format: Applied Biosystems publishes
 the "ABIF File Format Specification" for software that reads its
 instruments' files, and this deck implements that specification. What the
