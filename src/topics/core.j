@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # abif - core: the header, the directory and its checks, and finding an
 # entry. Spliced into abif.j via include.
@@ -40,7 +40,8 @@ def const ELEMENT_SIZES as map of int to int init {
  * @field elementSize {int} bytes per element
  * @field count {int} the number of elements
  * @field dataSize {int} bytes of data, `count * elementSize`
- * @field offset {int} where the data starts in the file; data of 4 bytes or less sits in the entry itself
+ * @field offset {int} where the data starts in the file; data of 4 bytes or less sits in the entry
+ *   itself
  */
 export def struct Entry {
     name as string,
@@ -56,7 +57,7 @@ export def struct Entry {
  * A parsed ABIF file: its bytes and their checked directory. The directory
  * is kept as one list per `Entry` field, entry i at position i of each, so a
  * `File` holds none of the module's structs and passes into the module
- * without being rebuilt (a `list of Entry` was rebuilt on every call: 63 MB
+ * without being rebuilt (a `list of Entry` would be rebuilt on every call: 63 MB
  * for one call per tag of an 800 KB file). `entries` and `entry` return
  * `Entry` structs.
  *
@@ -68,9 +69,11 @@ export def struct Entry {
  * @field counts {list of int} each entry's element count
  * @field dataSizes {list of int} each entry's data size
  * @field offsets {list of int} each entry's data offset in the file
- * @field index {map of string to int} the position of each tag in those lists, keyed `NAME` + number (`DATA9`)
+ * @field index {map of string to int} the position of each tag in those lists, keyed `NAME` +
+ *   number (`DATA9`)
  * @field data {bytes} the whole file
- * @field issues {list of string} the rules a leniently parsed file breaks, one message per broken rule (`parseWith`); empty for a strictly parsed file
+ * @field issues {list of string} the rules a leniently parsed file breaks, one message per broken
+ *   rule (`parseWith`); empty for a strictly parsed file
  */
 export def struct File {
     version as int,
@@ -89,7 +92,11 @@ export def struct File {
 /**
  * How `parseWith` reads a file.
  *
- * @field lenient {bool} accept entries that break the format's rules (an element type or size below 1, an element size its type does not have, a data size that is not count x element size, a repeated tag, a tag name with bytes over 126) and list them in `File.issues` instead of refusing the file; GeneScan and Data Collection documents of the ABI PRISM 310 era and some 1990s sample files need it
+ * @field lenient {bool} accept entries that break the format's rules (an element type or size below
+ *   1, an element size its type does not have, a data size that is not count x element size, a
+ *   repeated tag, a tag name with bytes over 126) and list them in `File.issues` instead of
+ *   refusing the file; GeneScan and Data Collection documents of the ABI PRISM 310 era and some
+ *   1990s sample files need it
  */
 export def struct ParseOptions {
     lenient as bool
@@ -115,11 +122,12 @@ func fail(message as string) {
  *
  * @param data {bytes} the file
  * @return {File} the file with its directory
- * @throws {Error} kind "abif" when the bytes are no ABIF file or the directory does not fit them; kind "limit" for more than `MAX_ENTRIES` entries
+ * @throws {Error} kind "abif" when the bytes are no ABIF file or the directory does not fit them;
+ *   kind "limit" for more than `MAX_ENTRIES` entries
  * @example
  *   def f as abif.File init abif.parse(fs.readBytes("run.fsa"));
  */
-export func parse(data as bytes) {
+export func parse(data as bytes) as File {
     return parseWith($data, ParseOptions{lenient: false});
 }
 
@@ -134,14 +142,16 @@ export func parse(data as bytes) {
  * @param data {bytes} the file
  * @param opts {ParseOptions} the options
  * @return {File} the file with its directory
- * @throws {Error} kind "abif" when the bytes are no ABIF file or the directory does not fit them; kind "limit" for more than `MAX_ENTRIES` entries
+ * @throws {Error} kind "abif" when the bytes are no ABIF file or the directory does not fit them;
+ *   kind "limit" for more than `MAX_ENTRIES` entries
  * @example
- *   def f as abif.File init abif.parseWith(fs.readBytes("SS-280100"), abif.ParseOptions{lenient: true});
+ *   def f as abif.File init abif.parseWith(
+ *       fs.readBytes("SS-280100"), abif.ParseOptions{lenient: true});
  *   for (def issue in $f.issues) {
  *       io.printf("%s\n", $issue);
  *   }
  */
-export func parseWith(data as bytes, opts as ParseOptions) {
+export func parseWith(data as bytes, opts as ParseOptions) as File {
     if (len($data) < HEADER_SIZE) {
         fail(io.sprintf("not an ABIF file: %d bytes, the header alone is 128", len($data)));
     }
@@ -223,9 +233,10 @@ export func parseWith(data as bytes, opts as ParseOptions) {
  *
  * @param path {string} the file, such as `sample.ab1`
  * @return {File} the file with its directory
- * @throws {Error} kind "abif" when the file is no ABIF file; reading it can throw as `fs.readBytes` does
+ * @throws {Error} kind "abif" when the file is no ABIF file; reading it can throw as `fs.readBytes`
+ *   does
  */
-export func open(path as string) {
+export func open(path as string) as File {
     return parse(fs.readBytes($path));
 }
 
@@ -235,9 +246,10 @@ export func open(path as string) {
  * @param path {string} the file
  * @param opts {ParseOptions} the options
  * @return {File} the file with its directory
- * @throws {Error} kind "abif" when the file is no ABIF file; reading it can throw as `fs.readBytes` does
+ * @throws {Error} kind "abif" when the file is no ABIF file; reading it can throw as `fs.readBytes`
+ *   does
  */
-export func openWith(path as string, opts as ParseOptions) {
+export func openWith(path as string, opts as ParseOptions) as File {
     return parseWith(fs.readBytes($path), $opts);
 }
 
@@ -335,7 +347,8 @@ func structureBreaks(e as Entry) {
     if ($e.elementType < 1 or $e.elementSize < 1) {
         $out[] = $what + ": a negative number, or a type or element size below 1";
     }
-    if (maps.has(ELEMENT_SIZES, $e.elementType) and $e.elementSize != ELEMENT_SIZES[$e.elementType]) {
+    if (maps.has(ELEMENT_SIZES, $e.elementType) and
+        $e.elementSize != ELEMENT_SIZES[$e.elementType]) {
         $out[] = io.sprintf(
             "%s: element type %d has %d-byte elements, not %d",
             $what,
@@ -372,7 +385,7 @@ func regular(e as Entry) {
  * @param f {File} the file
  * @return {list of string} the tags
  */
-export func tags(f as File) {
+export func tags(f as File) as list of string {
     def out as list of string init [];
     for (def i in 0..len($f.names)) {
         $out[] = $f.names[$i] + convert.toString($f.numbers[$i]);
@@ -390,7 +403,7 @@ export func tags(f as File) {
  *       io.printf("%s %d: %s\n", $e.name, $e.number, abif.typeName($e.elementType));
  *   }
  */
-export func entries(f as File) {
+export func entries(f as File) as list of Entry {
     def out as list of Entry init [];
     for (def i in 0..len($f.names)) {
         $out[] = entryAt($f, $i);
@@ -425,7 +438,7 @@ func entryAt(f as File, i as int) {
  * @param number {int} the tag number
  * @return {bool} true when the directory lists it; false for a name that is not four characters
  */
-export func has(f as File, name as string, number as int) {
+export func has(f as File, name as string, number as int) as bool {
     return len($name) == 4 and maps.has($f.index, $name + convert.toString($number));
 }
 
@@ -438,7 +451,7 @@ export func has(f as File, name as string, number as int) {
  * @return {Entry} its entry
  * @throws {Error} kind "abif" when the name is not four characters or the file has no such tag
  */
-export func entry(f as File, name as string, number as int) {
+export func entry(f as File, name as string, number as int) as Entry {
     # names are four characters, so `NAME` + number is a unique key only
     # for a four-character name: ("DATA1", 0) would find DATA 10
     if (len($name) != 4) {
@@ -460,7 +473,7 @@ export func entry(f as File, name as string, number as int) {
  * @return {bytes} the data, `dataSize` bytes
  * @throws {Error} kind "abif" when the file has no such tag
  */
-export func raw(f as File, name as string, number as int) {
+export func raw(f as File, name as string, number as int) as bytes {
     def e as Entry init entry($f, $name, $number);
     return $f.data[$e.offset..$e.offset + $e.dataSize];
 }
