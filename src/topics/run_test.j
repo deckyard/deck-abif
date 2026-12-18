@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # abif - white-box tests for the run topic. Spliced into abif_test.j via
 # include.
@@ -77,7 +77,8 @@ func testAnEncryptedTraceIsRefused() {
     } catch (e) {
         testing.assertEqual(
             $e.message,
-            "DATA 1 holds unknown elements (type 28) (3500 HID files encrypt these), not a trace (short)");
+            "DATA 1 holds unknown elements (type 28) (3500 HID files encrypt these), " +
+                "not a trace (short)");
     }
 }
 

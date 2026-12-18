@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # abif - values: the element types, decoding a tag into a Value, and the
 # typed readers text, ints and floats. Spliced into abif.j via include.
@@ -56,7 +56,8 @@ export def struct Thumb {
  * - `Chars` - `char` elements: often text (`PBAS`, `MODL`), sometimes numbers (`PCON`)
  * - `Text` - a `pString` or `cString`
  * - `Dates`, `Times`, `Thumbs`, `Bools` - their element types
- * - `Raw` - any other type: user types (1024 and up), the obsolete ones, and the encrypted types of 3500 HID files
+ * - `Raw` - any other type: user types (1024 and up), the obsolete ones, and the encrypted types of
+ *   3500 HID files
  */
 export def enum Value {
     Ints{values as list of int},
@@ -74,9 +75,10 @@ export def enum Value {
  * The name of an element type, as the format specification writes it.
  *
  * @param elementType {int} the type code
- * @return {string} such as `short`, `pString` or `user`; `unknown` for a code the specification does not name
+ * @return {string} such as `short`, `pString` or `user`; `unknown` for a code the specification
+ *   does not name
  */
-export func typeName(elementType as int) {
+export func typeName(elementType as int) as string {
     def names as map of int to string init {
         1: "byte",
         2: "char",
@@ -119,7 +121,8 @@ export func typeName(elementType as int) {
  * @param name {string} the tag name, such as `SMPL`
  * @param number {int} the tag number
  * @return {Value} the decoded data
- * @throws {Error} kind "abif" when the file has no such tag, a string is malformed or not UTF-8, or a float is not finite
+ * @throws {Error} kind "abif" when the file has no such tag, a string is malformed or not UTF-8, or
+ *   a float is not finite
  * @example
  *   def v as abif.Value init abif.tag($f, "RUND", 1);
  *   match ($v) {
@@ -127,7 +130,7 @@ export func typeName(elementType as int) {
  *       else { }
  *   }
  */
-export func tag(f as File, name as string, number as int) {
+export func tag(f as File, name as string, number as int) as Value {
     def e as Entry init entry($f, $name, $number);
     def t as int init $e.elementType;
     if (not regular($e) and $t != 18 and $t != 19) {
@@ -201,9 +204,10 @@ export func tag(f as File, name as string, number as int) {
  * @param name {string} the tag name, such as `SMPL` or `PBAS`
  * @param number {int} the tag number
  * @return {string} the text
- * @throws {Error} kind "abif" when the tag is missing, holds another type, is malformed or is not UTF-8
+ * @throws {Error} kind "abif" when the tag is missing, holds another type, is malformed or is not
+ *   UTF-8
  */
-export func text(f as File, name as string, number as int) {
+export func text(f as File, name as string, number as int) as string {
     def e as Entry init entry($f, $name, $number);
     return utf8($e, textBytes($f, $e));
 }
@@ -219,11 +223,12 @@ export func text(f as File, name as string, number as int) {
  * @param number {int} the tag number
  * @param encoding {string} the encoding's name in the `encoding` library
  * @return {string} the text
- * @throws {Error} kind "abif" when the file has no such tag, it holds no text, the text is malformed, or its bytes do not decode in that encoding (or the interpreter does not have it)
+ * @throws {Error} kind "abif" when the file has no such tag, it holds no text, the text is
+ *   malformed, or its bytes do not decode in that encoding (or the interpreter does not have it)
  * @example
  *   def machine as string init abif.textAs($f, "MCHN", 1, "macintosh");
  */
-export func textAs(f as File, name as string, number as int, encoding as string) {
+export func textAs(f as File, name as string, number as int, encoding as string) as string {
     def e as Entry init entry($f, $name, $number);
     return decodeAs($e, textBytes($f, $e), $encoding);
 }
@@ -256,7 +261,7 @@ func textBytes(f as File, e as Entry) {
  * @return {list of int} the values
  * @throws {Error} kind "abif" when the tag is missing or holds another type
  */
-export func ints(f as File, name as string, number as int) {
+export func ints(f as File, name as string, number as int) as list of int {
     def e as Entry init entry($f, $name, $number);
     irregular($e);
     def t as int init $e.elementType;
@@ -275,7 +280,7 @@ export func ints(f as File, name as string, number as int) {
  * @return {list of float} the values
  * @throws {Error} kind "abif" when the tag is missing, holds another type, or a value is not finite
  */
-export func floats(f as File, name as string, number as int) {
+export func floats(f as File, name as string, number as int) as list of float {
     def e as Entry init entry($f, $name, $number);
     irregular($e);
     if ($e.elementType != 7 and $e.elementType != 8) {
@@ -316,7 +321,8 @@ func mismatch(e as Entry, wanted as string) {
 func irregular(e as Entry) {
     if (not regular($e)) {
         fail(io.sprintf(
-            "%s %d is irregular (%d elements of %d bytes, type %d, in %d bytes); read its bytes with raw",
+            "%s %d is irregular (%d elements of %d bytes, type %d, in %d bytes); " +
+                "read its bytes with raw",
             $e.name,
             $e.number,
             $e.count,
@@ -444,7 +450,8 @@ func textEither(f as File, name as string, number as int) {
     } catch (err) {
         if (not haveCodec("macintosh")) {
             fail(io.sprintf(
-                "%s %d is not UTF-8 text, and this interpreter has no Mac OS Roman codec (from Jennifer 0.28.0); read its bytes with raw",
+                "%s %d is not UTF-8 text, and this interpreter has no Mac OS Roman codec " +
+                    "(from Jennifer 0.28.0); read its bytes with raw",
                 $e.name,
                 $e.number));
         }

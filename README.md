@@ -43,7 +43,7 @@ io.printf("%s (%s): %d bases\n", $i.sample, $i.well, len($c.bases));
 
 ## Requirements
 
-Jennifer 0.27.0 or newer. No capabilities.
+Jennifer 0.29.0 or newer. No capabilities.
 
 `.ab1` and `.fsa` files read in full: traces, peak tables, base calls and
 metadata. A `.hid` file reads in full only where its traces and peak tables

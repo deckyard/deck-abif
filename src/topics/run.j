@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.27.0
+# pragma-jennifer-version: >=0.29.0
 
 # abif - run: the readers of the usual contents - traces, dyes, base calls
 # and run metadata. Spliced into abif.j via include.
@@ -9,8 +9,10 @@
  * One dye of the run.
  *
  * @field number {int} the dye number, 1 and up; also its trace's (`rawTrace($f, number)`)
- * @field name {string} its name (`DyeN`), such as `6-FAM`; `""` when the file has none or keeps it encrypted
- * @field wavelength {int} its emission wavelength in nm (`DyeW`); 0 when the file has none or not as one integer
+ * @field name {string} its name (`DyeN`), such as `6-FAM`; `""` when the file has none or keeps it
+ *   encrypted
+ * @field wavelength {int} its emission wavelength in nm (`DyeW`); 0 when the file has none or not
+ *   as one integer
  */
 export def struct Dye {
     number as int,
@@ -22,8 +24,10 @@ export def struct Dye {
  * The base calls of a sequencing run, position by position.
  *
  * @field bases {string} the called bases, IUPAC codes such as `ACGTN` (`PBAS`)
- * @field qualities {list of int} each base's quality value, 0 to 255 (`PCON`); empty when the file has none
- * @field peaks {list of int} each base's peak location, a scan number in the traces (`PLOC`); empty when the file has none
+ * @field qualities {list of int} each base's quality value, 0 to 255 (`PCON`); empty when the file
+ *   has none
+ * @field peaks {list of int} each base's peak location, a scan number in the traces (`PLOC`); empty
+ *   when the file has none
  */
 export def struct Calls {
     bases as string,
@@ -130,7 +134,8 @@ func trace(f as File, dye as int, analysed as bool) {
  *
  * @param f {File} the file
  * @return {list of Dye} the dyes, by number
- * @throws {Error} kind "abif" when `Dye#` is not one number from 0 to 99, or a dye name is malformed or not UTF-8
+ * @throws {Error} kind "abif" when `Dye#` is not one number from 0 to 99, or a dye name is
+ *   malformed or not UTF-8
  */
 export func dyes(f as File) {
     def count as int init 0;
@@ -166,7 +171,8 @@ export func dyes(f as File) {
  *
  * @param f {File} the file
  * @return {Calls} bases, qualities and peak locations
- * @throws {Error} kind "abif" when the file has no base calls (a fragment run), or the three disagree in length
+ * @throws {Error} kind "abif" when the file has no base calls (a fragment run), or the three
+ *   disagree in length
  */
 export func calls(f as File) {
     return callSet($f, 2);
@@ -258,7 +264,8 @@ export func info(f as File) {
  * @param f {File} the file
  * @param name {string} the tag name
  * @param number {int} the tag number
- * @return {int} the value; 0 when the tag is absent, not an integer type (encrypted, say) or not one element
+ * @return {int} the value; 0 when the tag is absent, not an integer type (encrypted, say) or not
+ *   one element
  */
 func oneInt(f as File, name as string, number as int) {
     if (not has($f, $name, $number)) {
@@ -340,7 +347,8 @@ func stamp(f as File, number as int) {
         return "";
     }
     return io.sprintf(
-        "%d|pad=4|fill=0-%d|pad=2|fill=0-%d|pad=2|fill=0 %d|pad=2|fill=0:%d|pad=2|fill=0:%d|pad=2|fill=0",
+        "%d|pad=4|fill=0-%d|pad=2|fill=0-%d|pad=2|fill=0 " +
+            "%d|pad=2|fill=0:%d|pad=2|fill=0:%d|pad=2|fill=0",
         $d.year,
         $d.month,
         $d.day,
