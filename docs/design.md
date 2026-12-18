@@ -22,8 +22,8 @@ It deliberately stops at reading:
 
 - **No writing.** Instruments write ABIF; analysis reads it.
 - **No signal analysis.** Baseline correction, peak detection, sizing and
-  allele calling belong to the planned fragment-analysis work in
-  `@deckyard/forensicgenetics`, which is to build on this deck.
+  allele calling belong to a fragment-analysis deck built on this one (an
+  idea in Deckyard's `IDEAS.md`).
 - **No decryption of HID data.** A 3500 HID file stores its traces, peak
   tables, size map and most dye names as element types 28 to 34, which the
   published format does not define and which are encrypted. There is no
@@ -33,9 +33,9 @@ It deliberately stops at reading:
 
 ## Decisions
 
-- **A separate deck.** Both this deck and the planned fragment analysis in
-  `@deckyard/forensicgenetics` read ABIF, so the container lives on its own
-  rather than inside either.
+- **A separate deck.** A fragment-analysis deck and Sanger trace tools
+  would both read ABIF, so the container lives on its own rather than
+  inside either.
 - **The published specification.** The layout follows Applied Biosystems'
   "ABIF File Format Specification" (2009): a 128-byte header (`ABIF`, a
   version, the directory's own entry), a directory of 28-byte entries, all
@@ -160,13 +160,12 @@ Biopython's expected values; it returns early when `testdata/` is missing.
 - The meaning of the user-defined structures in GeneScan and Data
   Collection documents (types 1024 and up) is out of scope: the deck gives
   their bytes.
-- The 0.1.0 tag exists; its registry publish failed on 2026-11-14 (the
-  registry did not answer) and is to be retried.
 
 ## Dependencies on the interpreter
 
-- The floor is `>=0.27.0`, for the UTF-8 codecs of `encoding.encode` /
-  `decode`. The `binary` number readers (`binary.readInt`,
+- The floor is `>=0.29.0`, for the declared return types of the exported
+  functions (0.29.0) and the UTF-8 codecs of `encoding.encode` / `decode`
+  (0.27.0). The `binary` number readers (`binary.readInt`,
   `binary.readUint`, and the bulk `binary.readInts` and `binary.readFloats`)
   came with 0.26.0.
 - Kind `"limit"` for a reached cap follows the error conventions of
