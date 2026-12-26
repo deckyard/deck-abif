@@ -483,3 +483,17 @@ func testALenientParseReadsMacLettersInTagNames() {
     $b[dirOf($b) + 1] = 0x7F;
     refusedLeniently($b, "has a tag name that is not printable ASCII");
 }
+
+func testTagsAfterARepeatedOneKeepTheirPlace() {
+    def f as File init lenient(build(
+        101,
+        [
+            shortTag("DATA", 1, [1]),
+            shortTag("DATA", 1, [2]),
+            shortTag("DATA", 2, [3]),
+            pTag("SMPL", 1, "x")
+        ]));
+    testing.assertEqual(tags($f), ["DATA1", "DATA2", "SMPL1"]);
+    testing.assertEqual(ints($f, "DATA", 2), [3]);
+    testing.assertEqual(text($f, "SMPL", 1), "x");
+}

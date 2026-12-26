@@ -341,3 +341,48 @@ func testInfoReadsMacText() {
     }
     testing.assertEqual(dyes($f)[0].name, "6-FAM");
 }
+
+func testIrregularEntriesDoNotReachTheRunReaders() {
+    def one as list of TestTag init [
+        shortTag("DATA", 1, [1, 2, 3]),
+        shortTag("Dye#", 1, [4]),
+        shortTag("LANE", 1, [5])
+    ];
+    def b as bytes init build(101, $one);
+    def d as int init dirOf($b);
+    # DATA 1 claims 300 elements in its 6 bytes, the others elements of 0 bytes
+    $b = put($b, $d + 12, 300, 4);
+    $b = put($b, $d + 28 + 10, 0, 2);
+    $b = put($b, $d + 56 + 10, 0, 2);
+    def f as File init lenient($b);
+    testing.assertThrowsArgs("rawTrace", [$f, 1], "abif");
+    testing.assertThrowsArgs("dyes", [$f], "abif");
+    testing.assertEqual(info($f).lane, 0);
+}
+
+func testLongPaddingIsTrimmedInLinearTime() {
+    def pad as string init strings.replicate(" \0", 50000);
+    def tag1 as TestTag init TestTag{
+        name: "SMPL",
+        number: 1,
+        elementType: 2,
+        elementSize: 1,
+        data: utf(" a \u00E9" + $pad)
+    };
+    def f as File init parse(build(101, [$tag1]));
+    def start as time.Time init time.now();
+    testing.assertEqual(info($f).sample, " a \u00E9");
+    testing.assertTrue(time.milliseconds(time.sub(time.now(), $start)) < 3000);
+}
+
+func testCallsCountTheBasesAnIrregularEntryHolds() {
+    def b as bytes init build(
+        101,
+        [
+            TestTag{name: "PBAS", number: 2, elementType: 2, elementSize: 1, data: utf("ACGTACGT")},
+            shortTag("PLOC", 2, [1, 2, 3])
+        ]);
+    # PBAS claims 3 elements in its 8 bytes
+    $b = put($b, dirOf($b) + 12, 3, 4);
+    testing.assertThrowsArgs("calls", [lenient($b)], "abif");
+}

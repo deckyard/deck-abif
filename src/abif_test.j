@@ -13,6 +13,7 @@
  */
 use lists;
 use testing;
+use time;
 
 include "topics/core_test.j";
 include "topics/values_test.j";

@@ -216,7 +216,8 @@ export func parseWith(data as bytes, opts as ParseOptions) as File {
                 $f.issues[] = $issue;
             }
         }
-        $f.index[$key] = $i;
+        # a repeated tag was left out: the position in the lists, not $i
+        $f.index[$key] = len($f.names);
         $f.names[] = $e.name;
         $f.numbers[] = $e.number;
         $f.elementTypes[] = $e.elementType;

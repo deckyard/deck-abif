@@ -45,6 +45,7 @@ use encoding;
 use fs;
 use io;
 use maps;
+use strings;
 
 include "topics/core.j";
 include "topics/values.j";

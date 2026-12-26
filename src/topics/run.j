@@ -126,6 +126,7 @@ func trace(f as File, dye as int, analysed as bool) {
     if ($e.elementType != 4) {
         fail(mismatch($e, "a trace (short)"));
     }
+    irregular($e);
     return intsOf($f, $e);
 }
 
@@ -142,7 +143,8 @@ export func dyes(f as File) {
     if (has($f, "Dye#", 1)) {
         def e as Entry init entry($f, "Dye#", 1);
         def t as int init $e.elementType;
-        if ($e.count != 1 or ($t != 1 and $t != 3 and $t != 4 and $t != 5)) {
+        if (not regular($e) or $e.count != 1 or
+            ($t != 1 and $t != 3 and $t != 4 and $t != 5)) {
             fail("Dye# 1 is not one number from 0 to 99");
         }
         $count = intsOf($f, $e)[0];
@@ -203,8 +205,8 @@ func callSet(f as File, number as int) {
     }
     def c as Calls init Calls{bases: text($f, "PBAS", $number), qualities: [], peaks: []};
     # one quality and one peak per base: PBAS is ASCII, but count its bytes,
-    # as PCON and PLOC count elements
-    def bases as int init entry($f, "PBAS", $number).count;
+    # as PCON and PLOC count elements; an irregular entry's count is no guide
+    def bases as int init len(textBytes($f, entry($f, "PBAS", $number)));
     if (has($f, "PCON", $number)) {
         $c.qualities = ints($f, "PCON", $number);
         if (len($c.qualities) != $bases) {
@@ -264,8 +266,8 @@ export func info(f as File) {
  * @param f {File} the file
  * @param name {string} the tag name
  * @param number {int} the tag number
- * @return {int} the value; 0 when the tag is absent, not an integer type (encrypted, say) or not
- *   one element
+ * @return {int} the value; 0 when the tag is absent, irregular, not an integer type (encrypted,
+ *   say) or not one element
  */
 func oneInt(f as File, name as string, number as int) {
     if (not has($f, $name, $number)) {
@@ -273,7 +275,7 @@ func oneInt(f as File, name as string, number as int) {
     }
     def e as Entry init entry($f, $name, $number);
     def t as int init $e.elementType;
-    if ($e.count != 1 or ($t != 1 and $t != 3 and $t != 4 and $t != 5)) {
+    if (not regular($e) or $e.count != 1 or ($t != 1 and $t != 3 and $t != 4 and $t != 5)) {
         return 0;
     }
     return intsOf($f, $e)[0];
@@ -300,11 +302,7 @@ func field(f as File, name as string) {
     if (not has($f, $name, 1) or not isText(entry($f, $name, 1))) {
         return "";
     }
-    def s as string init textEither($f, $name, 1);
-    while ($s != "" and ($s[len($s) - 1..] == " " or $s[len($s) - 1..] == "\0")) {
-        $s = $s[..len($s) - 1];
-    }
-    return $s;
+    return strings.trimRightSet(textEither($f, $name, 1), " \0");
 }
 
 /**
