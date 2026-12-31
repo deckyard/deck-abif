@@ -188,8 +188,8 @@ export func tag(f as File, name as string, number as int) as Value {
     }
     if ($t == 13) {
         def bools as list of bool init [];
-        for (def i in 0..$e.count) {
-            $bools[] = $f.data[$e.offset + $i] != 0;
+        for (def b in dataOf($f, $e)) {
+            $bools[] = $b != 0;
         }
         return Value.Bools{values: $bools};
     }
@@ -351,12 +351,16 @@ func dataOf(f as File, e as Entry) {
  * @return {list of int} the values; byte, char and word unsigned
  */
 func intsOf(f as File, e as Entry) {
+    def out as list of int init binary.readInts("be", $f.data, $e.offset, $e.count, $e.elementSize);
     if ($e.elementType == 4 or $e.elementType == 5) {
-        return binary.readInts("be", $f.data, $e.offset, $e.count, $e.elementSize);
+        return $out;
     }
-    def out as list of int init [];
-    for (def i in 0..$e.count) {
-        $out[] = binary.readUint("be", $f.data, $e.offset + $i * $e.elementSize, $e.elementSize);
+    # byte, char and word are unsigned; the bulk reader is signed
+    def range as int init 1 << (8 * $e.elementSize);
+    for (def i in 0..len($out)) {
+        if ($out[$i] < 0) {
+            $out[$i] = $out[$i] + $range;
+        }
     }
     return $out;
 }

@@ -338,3 +338,65 @@ func testTextInAnotherEncoding() {
         testing.assertThrowsArgs("textAs", [$f, "MCHN", 1, "macintosh"], "abif");
     }
 }
+
+/**
+ * Every value of the unsigned types comes back unsigned.
+ */
+func testUnsignedIntsCoverTheirRange() {
+    def bytes256 as list of int init [];
+    for (def i in 0..256) {
+        $bytes256[] = $i;
+    }
+    def words as list of int init [0, 1, 32767, 32768, 65534, 65535];
+    def f as File init parse(build(
+        101,
+        [
+            TestTag{
+                name: "BYTE",
+                number: 1,
+                elementType: 1,
+                elementSize: 1,
+                data: bytesOf($bytes256)
+            },
+            TestTag{
+                name: "CHAR",
+                number: 1,
+                elementType: 2,
+                elementSize: 1,
+                data: bytesOf($bytes256)
+            },
+            TestTag{
+                name: "WORD",
+                number: 1,
+                elementType: 3,
+                elementSize: 2,
+                data: packed($words, 2)
+            }
+        ]));
+    testing.assertEqual(ints($f, "BYTE", 1), $bytes256);
+    testing.assertEqual(ints($f, "CHAR", 1), $bytes256);
+    testing.assertEqual(ints($f, "WORD", 1), $words);
+}
+
+/**
+ * Unsigned integers are read in one call: far cheaper than one
+ * `binary.readUint` per element.
+ */
+func testUnsignedIntsAreReadInBulk() {
+    def n as int init 400000;
+    def f as File init parse(build(
+        101,
+        [TestTag{name: "BYTE", number: 1, elementType: 1, elementSize: 1, data: binary.make($n)}]));
+    def e as Entry init entry($f, "BYTE", 1);
+    def start as time.Time init time.now();
+    def values as list of int init ints($f, "BYTE", 1);
+    def bulk as int init time.milliseconds(time.sub(time.now(), $start));
+    $start = time.now();
+    def single as list of int init [];
+    for (def i in 0..$n) {
+        $single[] = binary.readUint("be", $f.data, $e.offset + $i, 1);
+    }
+    def each as int init time.milliseconds(time.sub(time.now(), $start));
+    testing.assertEqual($values, $single);
+    testing.assertTrue($bulk * 2 < $each);
+}
